@@ -1,0 +1,15 @@
+{
+  "name": "cohort-pulse",
+  "version": "1.0.0",
+  "description": "See cohort health from an attendance and submissions CSV: active, at-risk and dropped learners, weekly attendance and ready WhatsApp nudges. Runs in the browser.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Timothy Mwangi",
+  "scripts": {
+    "start": "node serve.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
