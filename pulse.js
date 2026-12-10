@@ -227,3 +227,42 @@ export function summaryMessage(result, { programme = "the programme" } = {}) {
   if (!atRisk.length && !dropped.length) lines.push("", "Nobody needs a nudge this week.");
   return lines.join("\n");
 }
+
+// Rules typed in the page. Anything missing or out of range falls back to the default, so a half-typed box
+// never produces a strange list. Attendance is typed as a percent and stored as a share.
+const int = (v, min, max) => {
+  const n = Number(v);
+  return Number.isInteger(n) && n >= min && n <= max ? n : null;
+};
+export function cleanRules(input = {}) {
+  const out = { ...RULES };
+  const missed = int(input.missedInARow, 1, 52);
+  if (missed !== null) out.missedInARow = missed;
+  const drop = int(input.dropAfterMissedInARow, 1, 52);
+  if (drop !== null) out.dropAfterMissedInARow = drop;
+  if (out.dropAfterMissedInARow <= out.missedInARow) out.dropAfterMissedInARow = out.missedInARow + 1;
+  const days = int(input.noSubmissionDays, 1, 365);
+  if (days !== null) out.noSubmissionDays = days;
+  const pctIn = int(input.minAttendancePercent, 0, 100);
+  if (pctIn !== null) out.minAttendanceRate = pctIn / 100;
+  return out;
+}
+
+// wa.me needs the full international number with no plus. Kenyan numbers written 07.., 01.., 7.., +254 or 254
+// all become 2547...; other numbers only work when written with + or 00. Anything else gives "".
+export function waNumber(raw) {
+  const s = String(raw ?? "").trim();
+  let d = s.replace(/\D/g, "");
+  if (!d) return "";
+  if (/^\s*00/.test(s)) d = d.slice(2);
+  if (d.startsWith("2540") && d.length === 13) d = `254${d.slice(4)}`;
+  if (/^254[17]\d{8}$/.test(d)) return d;
+  if (/^0[17]\d{8}$/.test(d)) return `254${d.slice(1)}`;
+  if (/^[17]\d{8}$/.test(d)) return `254${d}`;
+  return /^\s*(\+|00)/.test(s) && /^\d{8,15}$/.test(d) && !d.startsWith("254") ? d : "";
+}
+
+export function waLink(phone, text) {
+  const n = waNumber(phone);
+  return n ? `https://wa.me/${n}?text=${encodeURIComponent(text)}` : "";
+}

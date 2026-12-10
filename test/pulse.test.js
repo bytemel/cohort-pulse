@@ -175,3 +175,41 @@ test("pulse.js has no DOM or network code, so it runs anywhere", () => {
   const src = readFileSync(new URL("../pulse.js", import.meta.url), "utf8");
   assert.doesNotMatch(src, /document\.|window\.|fetch\(|XMLHttpRequest|localStorage/);
 });
+
+import { cleanRules, waNumber, waLink } from "../pulse.js";
+
+test("cleanRules keeps good numbers, falls back on bad ones and keeps dropped above at risk", () => {
+  assert.deepEqual(cleanRules({}), { ...RULES });
+  const r = cleanRules({ missedInARow: "3", dropAfterMissedInARow: "6", noSubmissionDays: "21", minAttendancePercent: "75" });
+  assert.equal(r.missedInARow, 3);
+  assert.equal(r.dropAfterMissedInARow, 6);
+  assert.equal(r.noSubmissionDays, 21);
+  assert.equal(r.minAttendanceRate, 0.75);
+  const bad = cleanRules({ missedInARow: "-1", noSubmissionDays: "abc", minAttendancePercent: "140", dropAfterMissedInARow: "2.5" });
+  assert.equal(bad.missedInARow, RULES.missedInARow);
+  assert.equal(bad.noSubmissionDays, RULES.noSubmissionDays);
+  assert.equal(bad.minAttendanceRate, RULES.minAttendanceRate);
+  assert.equal(cleanRules({ missedInARow: 5, dropAfterMissedInARow: 3 }).dropAfterMissedInARow, 6);
+});
+
+test("custom rules change who is at risk and the reason text", () => {
+  const rows = [...learner("Amina", [[1, true], [2, false], [3, false]]), ...learner("Baraka", [[1, true], [2, true], [3, true]])];
+  const parsed = parseCohort(csv([HEAD, ...rows]));
+  const strict = analyse(parsed.records, { rules: cleanRules({ missedInARow: 3, dropAfterMissedInARow: 5 }) });
+  assert.equal(strict.learners.find((l) => l.name === "Amina").reasons.some((x) => x.startsWith("missed")), false);
+  const loose = analyse(parsed.records, { rules: cleanRules({ missedInARow: 1 }) });
+  assert.match(loose.learners.find((l) => l.name === "Amina").reasons.join(), /missed the last 2 sessions in a row/);
+});
+
+test("waNumber turns Kenyan and international numbers into wa.me form", () => {
+  assert.equal(waNumber("0712 345 678"), "254712345678");
+  assert.equal(waNumber("+254 712 345 678"), "254712345678");
+  assert.equal(waNumber("254712345678"), "254712345678");
+  assert.equal(waNumber("0110 123 456"), "254110123456");
+  assert.equal(waNumber("712345678"), "254712345678");
+  assert.equal(waNumber("+44 7700 900123"), "447700900123");
+  assert.equal(waNumber("020 123 4567"), "");
+  assert.equal(waNumber(""), "");
+  assert.match(waLink("0712345678", "Hi Amina, hello"), /^https:\/\/wa\.me\/254712345678\?text=Hi%20Amina%2C%20hello$/);
+  assert.equal(waLink("", "x"), "");
+});

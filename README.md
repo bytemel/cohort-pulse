@@ -2,7 +2,11 @@
 
 See who in your cohort is on track, who needs a nudge, and why, from one CSV export. For programme and community managers running bootcamps, fellowships, accelerators and learning cohorts.
 
+**Live demo:** https://bytemel.github.io/cohort-pulse/ (press "Try the sample cohort")
+
 Everything runs in your browser. Your file is never uploaded: there is no server, no account and no tracking.
+
+![Cohort Pulse results for the sample cohort: counts, attendance by week, the weekly summary for the team and the first nudges](docs/screenshot.png)
 
 ## Why I built this
 
@@ -22,6 +26,8 @@ npm start            # or: node serve.js
 ```
 
 No install step. Node 20 or newer is only needed for the local server and the tests. Opening `index.html` straight from disk will not work, because browsers block ES modules on `file://` pages.
+
+To host your own copy, fork the repo and turn on GitHub Pages (Settings, Pages, deploy from the `main` branch, root folder). Any static host works the same way.
 
 Run the tests:
 
@@ -53,11 +59,11 @@ See `sample/cohort.csv`: 40 fictional learners over 8 weeks. The names are commo
 
 - `pulse.js` holds all the logic and has no DOM or network code: CSV parsing, header matching, the rules, the messages. It is the part with tests.
 - `app.js` reads the file with `FileReader`, calls `pulse.js`, and draws the page. The chart is plain inline SVG.
-- `index.html` and `style.css` are mobile first and work from 320px wide. Buttons are at least 44px tall, the chart has a text alternative, and copy actions are announced to screen readers.
+- `index.html`, `style.css` (the shared base for these tools) and `app.css` are mobile first, work from 320px wide, follow your light or dark setting and scale up on big screens. Buttons are at least 44px tall, the chart has a text alternative, and copy actions are announced to screen readers.
 
 ### The rules
 
-All in one object at the top of `pulse.js`:
+Change them in the page, under "The rules": four number boxes for missed sessions in a row, dropped after, days without a submission and the attendance floor. The lists, chart and summary update at once, and your numbers are saved on this device. "Use the default rules" puts them back. The defaults live in one object at the top of `pulse.js`:
 
 ```js
 export const RULES = {
@@ -74,7 +80,7 @@ export const RULES = {
 - **Dropped:** missed the last 4 sessions in a row. These get a gentler "we miss you" message, and the team summary says they are worth a call.
 - **Active:** everyone else.
 
-Each learner who needs a nudge shows the reasons in plain words and a ready message you can copy and paste into WhatsApp. The weekly summary for the team gives the counts, this week's attendance against last week, and the list of names with reasons.
+Each learner who needs a nudge shows the reasons in plain words and a ready message. Where the file has a phone number, a WhatsApp button opens a chat with that learner with the message already typed; you press send. Kenyan numbers in any common form work (`0712...`, `+254 712...`, `254712...`); other countries need the `+` and country code. Copy message is there for everything else. The weekly summary for the team gives the counts, this week's attendance against last week, and the list of names with reasons. Share on WhatsApp opens it ready to send to your team group.
 
 ## Limits
 
@@ -82,7 +88,7 @@ Each learner who needs a nudge shows the reasons in plain words and a ready mess
 - Submission age is worked out in whole weeks (weeks times 7 days), not from exact submission dates.
 - It looks at the file you give it and nothing else. It cannot tell a learner who is sick from one who has given up: the message is a prompt to talk, not a verdict.
 - Large files (over about 50,000 rows) still work but the page gets slow on older phones.
-- Nothing is saved. Reload the page and you load the file again. That is on purpose.
+- Your last file, the programme name, the sign-off and the rules are saved in this browser only (localStorage), so a refresh keeps your place. Clear saved data removes them. Another browser or device starts empty. A very large file may be too big to save; the page still works, you just load it again after a refresh.
 
 ## License
 

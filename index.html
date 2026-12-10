@@ -5,74 +5,126 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Cohort Pulse: see who needs a nudge this week</title>
   <meta name="description" content="Drop in your attendance and submissions CSV and see active, at-risk and dropped learners, weekly attendance and ready-to-send WhatsApp nudges. Runs in your browser.">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231f5f4a'/%3E%3Cpath d='M5 17h6l3-7 4 13 3-6h6' fill='none' stroke='%23fff' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23146a48'/%3E%3Cpath d='M5 17h6l3-7 4 13 3-6h6' fill='none' stroke='%23fff' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="preload" href="fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="app.css">
+  <script type="module" src="site.js"></script>
   <script type="module" src="app.js"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
-  <header class="top">
-    <div class="wrap">
-      <h1>Cohort Pulse</h1>
-      <p class="lead">See who is on track, who needs a nudge and why, from one CSV.</p>
-      <p class="privacy">Your file stays on this device. It is read in your browser and never uploaded.</p>
+  <header class="bar">
+    <div class="wrap bar-in">
+      <a class="logo" href="./" data-home>Cohort Pulse</a>
+      <nav class="nav" aria-label="Main"><a href="https://github.com/bytemel/cohort-pulse">GitHub</a></nav>
     </div>
   </header>
 
   <main id="main" class="wrap">
-    <section class="card" aria-labelledby="load-h">
-      <h2 id="load-h">1. Load your cohort</h2>
-      <div id="drop" class="drop">
-        <p>Drop a CSV file here, or</p>
-        <input id="file" type="file" accept=".csv,text/csv" class="visually-hidden">
-        <label class="btn" for="file">Choose a CSV file</label>
-        <button id="sample" type="button" class="btn btn-ghost">Try the sample cohort</button>
-      </div>
-      <div class="fields">
-        <label for="programme">Programme name <span class="hint">(used in messages)</span></label>
-        <input id="programme" type="text" placeholder="the programme" autocomplete="off">
-        <label for="sender">Sign messages as <span class="hint">(optional)</span></label>
-        <input id="sender" type="text" placeholder="Your name" autocomplete="name">
-      </div>
-      <div id="errors" role="alert" class="errors" hidden></div>
-      <details id="warnings" class="warnings" hidden>
-        <summary></summary>
-        <ul></ul>
-      </details>
+    <section class="intro">
+      <h1>Cohort Pulse</h1>
+      <p class="lead">See who is on track, who needs a nudge and why, from one CSV.</p>
+      <p class="privacy">Your file stays on this device. It is read in your browser and never uploaded.</p>
     </section>
 
-    <div id="results" hidden>
-      <section class="card" aria-labelledby="health-h">
+    <div id="restored" class="notice notice-info saved-row" role="status" hidden>
+      <p>Your last file and settings are back. They are saved on this device only.</p>
+      <button type="button" class="btn clear-saved">Clear saved data</button>
+    </div>
+
+    <div class="start-grid">
+      <section class="card" aria-labelledby="load-h">
+        <h2 id="load-h">1. Load your cohort</h2>
+        <div id="drop" class="drop">
+          <p>Drop a CSV file here, or</p>
+          <input id="file" type="file" accept=".csv,text/csv" class="visually-hidden">
+          <label class="btn btn-primary" for="file">Choose a CSV file</label>
+          <button id="sample" type="button" class="btn">Try the sample cohort</button>
+        </div>
+        <div class="fields">
+          <label for="programme">Programme name <span class="hint">(used in messages)</span></label>
+          <input id="programme" type="text" placeholder="the programme" autocomplete="off">
+          <label for="sender">Sign messages as <span class="hint">(optional)</span></label>
+          <input id="sender" type="text" placeholder="Your name" autocomplete="name">
+        </div>
+        <div id="errors" role="alert" class="notice notice-alert" hidden></div>
+        <details id="warnings" class="warnings" hidden>
+          <summary></summary>
+          <ul></ul>
+        </details>
+      </section>
+
+      <section class="card" aria-labelledby="rules-h">
+        <h2 id="rules-h">The rules</h2>
+        <p class="hint">Who counts as at risk or dropped. Change a number and the lists update at once. Saved on this device.</p>
+        <form id="rules-form" class="rules-form" novalidate>
+          <div class="field">
+            <label for="r-missed">At risk after missing</label>
+            <input id="r-missed" name="missedInARow" type="number" min="1" max="52" step="1" inputmode="numeric" aria-describedby="r-missed-h">
+            <p class="hint" id="r-missed-h">sessions in a row</p>
+          </div>
+          <div class="field">
+            <label for="r-drop">Dropped after missing</label>
+            <input id="r-drop" name="dropAfterMissedInARow" type="number" min="2" max="52" step="1" inputmode="numeric" aria-describedby="r-drop-h">
+            <p class="hint" id="r-drop-h">sessions in a row</p>
+          </div>
+          <div class="field">
+            <label for="r-days">At risk with no submission for</label>
+            <input id="r-days" name="noSubmissionDays" type="number" min="1" max="365" step="1" inputmode="numeric" aria-describedby="r-days-h">
+            <p class="hint" id="r-days-h">days</p>
+          </div>
+          <div class="field">
+            <label for="r-rate">At risk with attendance under</label>
+            <input id="r-rate" name="minAttendancePercent" type="number" min="0" max="100" step="1" inputmode="numeric" aria-describedby="r-rate-h">
+            <p class="hint" id="r-rate-h">percent, from week <span id="r-weeks"></span></p>
+          </div>
+        </form>
+        <ul id="rules"></ul>
+        <div class="actions">
+          <button id="rules-reset" type="button" class="btn">Use the default rules</button>
+          <button type="button" class="btn clear-saved">Clear saved data</button>
+        </div>
+      </section>
+    </div>
+
+    <div id="results" class="results-grid" hidden>
+      <section class="card r-health" aria-labelledby="health-h">
         <h2 id="health-h">2. Cohort health <span id="asof" class="hint"></span></h2>
-        <div class="stats">
-          <div class="stat stat-active"><span class="num" id="n-active">0</span><span>active</span></div>
-          <div class="stat stat-risk"><span class="num" id="n-risk">0</span><span>at risk</span></div>
-          <div class="stat stat-dropped"><span class="num" id="n-dropped">0</span><span>dropped</span></div>
-          <div class="stat"><span class="num" id="n-rate">0%</span><span>attended this week</span></div>
+        <div class="counts">
+          <div class="count-tile"><span class="n" id="n-active">0</span><span class="lbl"><span class="dot dot-active" aria-hidden="true"></span>active</span></div>
+          <div class="count-tile"><span class="n" id="n-risk">0</span><span class="lbl"><span class="dot dot-at-risk" aria-hidden="true"></span>at risk</span></div>
+          <div class="count-tile"><span class="n" id="n-dropped">0</span><span class="lbl"><span class="dot dot-dropped" aria-hidden="true"></span>dropped</span></div>
+          <div class="count-tile"><span class="n" id="n-rate">0%</span><span class="lbl">attended this week</span></div>
         </div>
         <h3>Attendance by week</h3>
         <div id="chart" class="chart"></div>
         <p class="hint" id="chart-note"></p>
         <details class="table-wrap">
           <summary>Show the numbers</summary>
-          <table id="weekly-table"><thead><tr><th scope="col">Week</th><th scope="col">Present</th><th scope="col">Enrolled</th><th scope="col">Rate</th><th scope="col">Submitted</th></tr></thead><tbody></tbody></table>
+          <div class="table-scroll"><table id="weekly-table"><thead><tr><th scope="col">Week</th><th scope="col">Present</th><th scope="col">Enrolled</th><th scope="col">Rate</th><th scope="col">Submitted</th></tr></thead><tbody></tbody></table></div>
         </details>
       </section>
 
-      <section class="card" aria-labelledby="nudge-h">
+      <section class="card r-nudge" aria-labelledby="nudge-h">
         <h2 id="nudge-h">3. Who needs a nudge</h2>
         <p class="hint" id="nudge-intro"></p>
         <ul id="nudges" class="nudges"></ul>
       </section>
 
-      <section class="card" aria-labelledby="summary-h">
+      <section class="card r-summary" aria-labelledby="summary-h">
         <h2 id="summary-h">4. Weekly summary for the team</h2>
         <label for="summary" class="visually-hidden">Weekly summary message</label>
-        <textarea id="summary" rows="12" readonly></textarea>
-        <button type="button" class="btn" data-copy="summary">Copy summary</button>
+        <textarea id="summary" rows="14" readonly></textarea>
+        <div class="actions summary-actions">
+          <button type="button" class="btn btn-primary" data-copy="summary">Copy summary</button>
+          <a class="btn" id="summary-wa" href="#" target="_blank" rel="noopener">Share on WhatsApp</a>
+        </div>
       </section>
 
-      <section class="card" aria-labelledby="all-h">
+      <section class="card r-all" aria-labelledby="all-h">
         <h2 id="all-h">Everyone</h2>
         <div class="table-scroll">
           <table id="all-table"><thead><tr><th scope="col">Learner</th><th scope="col">Status</th><th scope="col">Attended</th><th scope="col">Last submission</th></tr></thead><tbody></tbody></table>
@@ -84,21 +136,44 @@
       <h2 id="help-h">What the file needs</h2>
       <p>One row per learner per week. Export it from Google Sheets, Excel or your LMS as CSV.</p>
       <div class="table-scroll">
-        <table>
+        <table class="needs">
           <thead><tr><th scope="col">Column</th><th scope="col">Needed</th><th scope="col">Also accepted</th></tr></thead>
           <tbody id="columns"></tbody>
         </table>
       </div>
-      <p>Yes or no values can be <code>yes</code>, <code>no</code>, <code>1</code>, <code>0</code>, <code>true</code>, <code>present</code>, <code>absent</code> or <code>x</code>. A week can be a number (<code>3</code>, <code>Week 3</code>) or a date (<code>2026-03-02</code>). A week with no row for a learner counts as missed.</p>
-      <h3>The rules</h3>
-      <ul id="rules"></ul>
-      <p class="hint">Change the numbers in the <code>RULES</code> object at the top of <code>pulse.js</code>.</p>
+      <p>Yes or no values can be <code>yes</code>, <code>no</code>, <code>1</code>, <code>0</code>, <code>true</code>, <code>present</code>, <code>absent</code> or <code>x</code>. A week can be a number (<code>3</code>, <code>Week 3</code>) or a date (<code>2026-03-02</code>). A week with no row for a learner counts as missed. Phone numbers like <code>0712 345 678</code> or <code>+254 712 345 678</code> get a WhatsApp button.</p>
     </section>
   </main>
 
-  <footer class="wrap foot">
-    <p>Cohort Pulse is free and open source (MIT). Built by Timothy Mwangi.</p>
+  <footer class="foot no-print">
+    <div class="wrap foot-grid">
+      <div>
+        <p class="foot-name">Cohort Pulse</p>
+        <p>Free and open source (MIT). <a href="https://github.com/bytemel/cohort-pulse">Source on GitHub</a>.</p>
+        <p>Built by <a href="https://timmwangi.com">Timothy Mwangi</a> in Nairobi.</p>
+        <p>&copy; <span data-year></span> Timothy Mwangi</p>
+      </div>
+      <nav aria-label="More free tools">
+        <p class="foot-h">More free tools</p>
+        <ul class="foot-tools">
+          <li><a href="https://apply-desk-omega.vercel.app/">Apply Desk</a></li>
+          <li><a href="https://ask-the-room.vercel.app/">Ask the Room</a></li>
+          <li><a href="https://mentor-hours.vercel.app/">Mentor Hours</a></li>
+          <li><a href="https://campaign-links-theta.vercel.app/">Campaign Links</a></li>
+          <li><a href="https://event-feedback-ten.vercel.app/">Event Feedback</a></li>
+          <li><a href="https://bytemel.github.io/event-checkin/">Event Check-in</a></li>
+          <li><a href="https://bytemel.github.io/judging-desk/">Judging Desk</a></li>
+          <li><a href="https://mpesa-match.vercel.app/">M-Pesa Match</a></li>
+          <li><a href="https://paystack-mpesa-kit.vercel.app/">Paystack M-Pesa Kit</a></li>
+          <li><a href="https://bytemel.github.io/sms-kit-kenya/">SMS Kit Kenya</a></li>
+          <li><a href="https://site-launch-check.vercel.app/">Site Launch Check</a></li>
+          <li><a href="https://docent-drab.vercel.app/">Docent</a></li>
+          <li><a href="https://chromewebstore.google.com/detail/tafsiri-live-meeting-tran/jabmecmcfkdnnkkiehnfokifbbfbbkbd">Tafsiri</a></li>
+        </ul>
+      </nav>
+    </div>
   </footer>
+
   <div id="live" class="visually-hidden" aria-live="polite"></div>
 </body>
 </html>
